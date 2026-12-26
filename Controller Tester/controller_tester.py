@@ -203,34 +203,41 @@ class ControllerTester(tk.Tk):
         self.refresh_devices()
         self.after(33, self.poll)
 
+    def clear_inputs(self):
+        self.axis_text.set("Axes: waiting for data")
+        self.pov_text.set("D-Pad: centered")
+        for label in self.button_labels:
+            label.configure(bg="#505866")
+
     def refresh_devices(self):
+        previous_id = self.device_ids.get(self.selected_device.get())
         devices = list_devices()
         self.device_ids = {f"{name} [{device_id}]": device_id for device_id, name in devices}
-        values = list(self.device_ids.keys())
+        values = list(self.device_ids)
         self.device_menu.configure(values=values)
 
-        if values and self.selected_device.get() not in self.device_ids:
-            self.selected_device.set(values[0])
-        elif not values:
-            self.selected_device.set("")
-            self.status.set("No connected input devices found.")
+        # Windows can report a different name for the same joystick slot.
+        for label, device_id in self.device_ids.items():
+            if device_id == previous_id:
+                self.selected_device.set(label)
+                return
+
+        self.clear_inputs()
+        self.selected_device.set(values[0] if values else "")
+        self.status.set("Waiting for input." if values else "No connected input devices found.")
 
     def poll(self):
-        selected = self.selected_device.get()
-        if not selected:
+        device_id = self.device_ids.get(self.selected_device.get())
+        if device_id is None:
             self.status.set("No connected input devices found. Connect or pair a Bluetooth controller, then refresh.")
-            self.pov_text.set("D-Pad: centered")
-            for label in self.button_labels:
-                label.configure(bg="#505866")
+            self.clear_inputs()
             self.after(250, self.poll)
             return
 
-        state, error = read_device(self.device_ids[selected])
+        state, error = read_device(device_id)
         if error:
             self.status.set(error)
-            self.pov_text.set("D-Pad: centered")
-            for label in self.button_labels:
-                label.configure(bg="#505866")
+            self.clear_inputs()
         else:
             self.status.set(f"Connected: {state['name']}")
             self.axis_text.set(

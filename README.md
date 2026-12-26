@@ -84,6 +84,18 @@ python main.py --self-test
 
 The tester lets you select from connected input devices exposed by Windows. If no controller appears, make sure the Bluetooth device is paired and connected in the operating system settings first.
 
+**Refresh** keeps the selected Windows joystick slot when its display name changes.
+If the slot disappears, the tester selects the first available device. A failed
+read or a switch to another slot during refresh clears the previous button,
+D-pad and axis readings. Polling resumes automatically for the selected slot.
+
+Run the offline tests with Python and Tkinter installed. They simulate input
+without opening a window, accessing Bluetooth or requiring a controller.
+
+```bash
+python -B "Controller Tester/test_controller_tester.py"
+```
+
 ## Project Files
 
 | Path | Purpose |
